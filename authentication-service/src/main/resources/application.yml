@@ -1,0 +1,42 @@
+spring:
+  output:
+    ansi:
+      enabled: ALWAYS
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres?currentSchema=development
+    username: postgres
+    password: admin
+  application:
+    name: authentication-service
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+  jpa:
+    hibernate:
+      ddl-auto: 'update'
+jwt:
+  secret : JHSGEFDJHSDGFKJHGDFKJHSGDFJKHSDGFKJHSDGFKJHSDGFJHSDG
+  expirationTime: 3600000000
+  refreshExpirationTime: 960000
+server:
+  port: 8082
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      # 👇 Kubernetes DNS name of the Eureka server service
+      defaultZone: http://eureka-server:8761/eureka/
+  instance:
+    prefer-ip-address: true
+    hostname: ${HOSTNAME:authentication-service}
+
+logging:
+  level:
+    root: DEBUG
+
+

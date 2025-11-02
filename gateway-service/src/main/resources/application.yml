@@ -1,0 +1,64 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+
+  output:
+    ansi:
+      enabled: ALWAYS
+
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: authentication-route
+          uri: lb://authentication-service
+          predicates:
+            - Path=/auth/**
+        - id: tickets-service-route
+          uri: lb://tickets-service
+          predicates:
+            - Path=/tickets/**,/projects/**,/attachments/**,/comments/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ticketsCircuitBreaker
+                fallbackUri: forward:/tFallback
+            - name: Retry
+              args:
+                retries: 3
+                statuses: BAD_GATEWAY, GATEWAY_TIMEOUT, INTERNAL_SERVER_ERROR
+
+    resilience4j:
+      circuitbreaker:
+        instances:
+          authenticationCircuitBreaker:
+            slidingWindowSize: 10
+            failureRateThreshold: 50
+            waitDurationInOpenState: 5000
+            permittedNumberOfCallsInHalfOpenState: 3
+            slowCallRateThreshold: 50
+            slowCallDurationThreshold: 2000
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      # 👇 Kubernetes DNS name of the Eureka server service
+      defaultZone: http://eureka-server:8761/eureka/
+  instance:
+    prefer-ip-address: true
+    hostname: ${HOSTNAME:gateway-service}
+
+jwt:
+  secret: JHSGEFDJHSDGFKJHGDFKJHSGDFJKHSDGFKJHSDGFKJHSDGFJHSDG
+
+logging:
+  level:
+    root: debug
